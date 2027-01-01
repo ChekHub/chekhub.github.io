@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sergio H. Cantu</title>
+<meta name="claude:search" content="Mock-up of a minimal personal homepage for an atomic physicist, set in a Courier typewriter face on off-white. Clicking a strip of typed characters sends photons through a cloud of atoms, where they attract, repel or ignore each other. Below it are papers, a short career path and contact links.">
+<style>
+@font-face{font-family:"Courier Prime";src:url(fonts/courier-prime-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Courier Prime";src:url(fonts/courier-prime-latin-ext-400-normal.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02FF}
+@font-face{font-family:"Courier Prime";font-weight:700;src:url(fonts/courier-prime-latin-700-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Courier Prime";font-style:italic;src:url(fonts/courier-prime-latin-400-italic.woff2) format("woff2");font-display:swap}
+:root{--paper:#f7f5ef;--ink:#22211f;--soft:#67635b;--rule:#b9b4a8;--red:#b3201b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0 auto;max-width:848px;padding:28px 24px 48px;background:var(--paper);color:var(--ink);color-scheme:light;font:17px/1.55 "Courier Prime","Courier New",Courier,monospace;overflow-x:clip}
+html{background:#f7f5ef}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--rule);text-decoration-thickness:2px;text-underline-offset:4px}
+a:hover{color:var(--red);text-decoration-color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px}
+h1{margin:0;font-size:27px;font-weight:400;line-height:1.3}
+nav{display:flex;flex-wrap:wrap;gap:0 20px}
+nav a{padding:10px 0}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:32px;margin:24px 0 20px}
+.intro p{margin:0 0 14px;max-width:62ch}
+.intro img{width:148px;height:180px;object-fit:cover;object-position:46% 50%;filter:grayscale(1) contrast(1.05)}
+.todo{border-bottom:2px dotted var(--red)}
+canvas{display:block;width:100%;height:190px;cursor:crosshair;touch-action:manipulation}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px;color:var(--soft);font-size:15px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:44px;cursor:pointer}
+button:hover{color:var(--red)}
+button[aria-pressed=true]{color:var(--ink);font-weight:700}
+button[aria-pressed=true]::before{content:"> ";color:var(--red)}
+#fire{margin-left:auto}
+#say{margin:0;color:var(--soft);font-size:15px;min-height:3.1em;max-width:72ch}
+h2{font-size:17px;font-weight:700;margin:44px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
+dl{display:grid;grid-template-columns:7ch minmax(0,1fr);gap:12px 20px;margin:0}
+dt{color:var(--soft)}
+dd{margin:0}
+small{display:block;font-size:15px;color:var(--soft)}
+footer{margin-top:48px;color:var(--soft);font-size:15px}
+@media(max-width:560px){body{padding-inline:18px;font-size:16px}.intro{grid-template-columns:minmax(0,1fr)}.intro img{order:-1;width:112px;height:136px}dl{grid-template-columns:5ch minmax(0,1fr);gap:12px 14px}#fire{margin-left:0}canvas{height:160px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sergio H. Cantu</h1>
+  <nav>
+    <a href="https://chekhub.github.io/documents/SergioCantu_resume.pdf">CV</a>
+    <a href="https://scholar.google.com/citations?user=yZYYqocAAAAJ&hl=en">Scholar</a>
+    <a href="https://github.com/chekhub">GitHub</a>
+    <a href="https://www.linkedin.com/in/sergio-h-cantu-98331635/">LinkedIn</a>
+  </nav>
+</header>
+<main>
+  <section class="intro">
+    <div>
+      <p>Experimental atomic physicist.</p>
+      <p><span class="todo">Current role and one line on what you work on.</span></p>
+      <p>Previously at MIT, in Vladan Vuletić's group, making single photons interact. In vacuum, light passes through light. In a cold gas of Rydberg atoms, photons can bind together or push each other apart.</p>
+    </div>
+    <img src="sergio.jpg" alt="Sergio H. Cantu in the lab">
+  </section>
+
+  <canvas id="strip" role="img" aria-label="Photons, drawn as typed characters, crossing a cloud of atoms"></canvas>
+  <div class="controls" role="group" aria-label="How the photons interact">
+    <button data-mode="attract" aria-pressed="true">attract</button>
+    <button data-mode="repel" aria-pressed="false">repel</button>
+    <button data-mode="vacuum" aria-pressed="false">vacuum</button>
+    <button id="fire">send a photon</button>
+  </div>
+  <p id="say" aria-live="polite"></p>
+
+  <h2>Papers</h2>
+  <dl>
+    <dt>2020</dt><dd><a href="https://doi.org/10.1038/s41567-020-0917-6">Repulsive photons in a quantum nonlinear medium</a><small>Nature Physics 16, 921</small></dd>
+    <dt>2018</dt><dd><a href="https://doi.org/10.1126/science.aao7293">Observation of three-photon bound states in a quantum nonlinear medium</a><small>Science 359, 783</small></dd>
+    <dt>2017</dt><dd><a href="https://doi.org/10.1038/nature20823">Symmetry-protected collisions between strongly interacting photons</a><small>Nature 542, 206</small></dd>
+    <dt>2011</dt><dd>Teaching introductory undergraduate physics using commercial video games<small>Physics Education 46, 570</small></dd>
+  </dl>
+
+  <h2>Path</h2>
+  <dl>
+    <dt>Now</dt><dd><span class="todo">Current role</span></dd>
+    <dt>2014</dt><dd>PhD in physics, MIT<small>NSF Graduate Research Fellow, Center for Ultracold Atoms</small></dd>
+    <dt>2012</dt><dd>Bridge student, MIT<small>Laser cooling and trapping of rubidium</small></dd>
+    <dt>2008</dt><dd>LIGO, Hanford and MIT<small>Optical resonators and laser stabilization, over several summers</small></dd>
+    <dt>2007</dt><dd>BS in physics and BS in mathematics, UT Brownsville<small>Magna cum laude</small></dd>
+  </dl>
+
+  <h2>Outside the lab</h2>
+  <p>I have taught laser science with Clubes de Ciencia México and led MIT's Mexican student association. At home I cook, brew beer, and wire Raspberry Pis into both. Bachata, salsa and cumbia: about 30%.</p>
+</main>
+<footer>sergio.h.cantu@gmail.com</footer>
+
+<script>
+{
+const cv=document.getElementById('strip'),cx=cv.getContext('2d'),say=document.getElementById('say');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// A cartoon, not a simulation. Each photon advances at constant speed in u, the
+// optical path. The cloud has a larger index N, so photons there slow down and compress.
+const N=3,RAMP=' .:-=+*#@';
+const NOTE={
+  attract:'Inside the cloud, photons pull together and leave as a bound state. Click the strip to send more. (A cartoon, not a simulation.)',
+  repel:'Inside the cloud, photons push apart and leave evenly spaced. Click the strip to send more. (A cartoon, not a simulation.)',
+  vacuum:'No atoms: photons cross without noticing each other. Click the strip to send more. (A cartoon, not a simulation.)'};
+let mode='attract',ph=[],cols,rows,cw,ch,uAt,atoms,sig,speed,last=0,running=false;
+const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7+7.3)*43758.5453;return s-Math.floor(s)};
+
+function layout(){
+  const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;
+  cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0);
+  const fs=r.width<560?13:15;
+  cx.font=fs+'px "Courier Prime","Courier New",monospace';cx.textBaseline='middle';cx.textAlign='center';
+  cw=cx.measureText('M').width;ch=fs*1.12;
+  cols=Math.floor(r.width/cw);rows=Math.floor(r.height/ch)|1;if(rows*ch>r.height)rows-=2;
+  sig=Math.max(2.6,cols*.045);speed=cols*.3;
+  uAt=[];atoms=[];let u=0;
+  for(let i=0;i<cols;i++){
+    const inside=mode!=='vacuum'&&i>cols*.2&&i<cols*.8;
+    uAt.push(u);u+=inside?N:1;
+    for(let j=0;j<rows;j++){
+      const x=(i/cols-.5)/.31,y=(j-(rows-1)/2)/(rows/2);
+      atoms.push(mode!=='vacuum'&&hash(i,j)<.62*Math.exp(-(x**4)-1.5*y*y)?(hash(j,i)<.25?'o':'.'):'');
+    }
+  }
+  uAt.push(u);
+}
+function step(dt){
+  const a=uAt[Math.ceil(cols*.2)],b=uAt[Math.floor(cols*.8)];
+  ph.sort((p,q)=>p-q);
+  const push=ph.map(()=>0);
+  if(mode!=='vacuum')for(let i=1;i<ph.length;i++){
+    const g=ph[i]-ph[i-1];
+    if(ph[i-1]<a||ph[i]>b)continue;
+    let v=0;
+    if(mode==='attract'&&g<7*sig)v=-.45*(g-1.25*sig);
+    if(mode==='repel'&&g<6*sig)v=.45*(6*sig-g);
+    push[i]+=v/2;push[i-1]-=v/2;
+  }
+  ph=ph.map((p,i)=>p+(speed+push[i])*dt).filter(p=>p<uAt[cols]+4*sig);
+}
+function draw(){
+  const r=cv.getBoundingClientRect();cx.clearRect(0,0,r.width,r.height);
+  const ox=(r.width-cols*cw)/2+cw/2,oy=(r.height-rows*ch)/2+ch/2,mid=(rows-1)/2,w=rows*.17;
+  for(let i=0;i<cols;i++){
+    let amp=0;for(const p of ph)amp+=Math.exp(-((uAt[i]-p)**2)/(2*sig*sig));
+    for(let j=0;j<rows;j++){
+      const I=Math.min(1,amp*.85*Math.exp(-((j-mid)**2)/(2*w*w)));
+      const k=Math.floor(I*(RAMP.length-.01));
+      let c=atoms[i*rows+j];
+      if(k>0){cx.fillStyle='#b3201b';c=RAMP[k]}
+      else if(c)cx.fillStyle='#857f73';
+      else if(j===mid){cx.fillStyle='#b9b4a8';c='-'}
+      if(c)cx.fillText(c,ox+i*cw,oy+j*ch);
+    }
+  }
+}
+function tick(t){
+  if(t-last>=30){step(Math.min(.05,(t-last)/1000));last=t;draw()}
+  if(ph.length)requestAnimationFrame(tick);else running=false;
+}
+function go(){
+  if(still){draw();return}
+  if(!running){running=true;last=performance.now();requestAnimationFrame(tick)}
+}
+function burst(){
+  const gap=mode==='repel'?2.6:3.6,lead=still?uAt[cols>>1]+gap*sig:uAt[Math.ceil(cols*.2)]+1;
+  ph=[0,1,2].map(i=>lead-i*gap*sig);
+  if(still)for(let i=0;i<60;i++){const c=ph[1];step(.05);const d=ph[1]-c;ph=ph.map(p=>p-d)}
+  go();
+}
+function setMode(m){
+  mode=m;say.textContent=NOTE[m];
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+  layout();burst();
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+document.getElementById('fire').addEventListener('click',()=>{ph.push(still?uAt[Math.floor(cols*.15)]:0);go()});
+cv.addEventListener('click',e=>{
+  const r=cv.getBoundingClientRect();
+  ph.push(uAt[Math.max(0,Math.min(cols-1,Math.floor((e.clientX-r.left)/cw)))]);go();
+});
+let wide=0;
+const sizer=new ResizeObserver(()=>{const w=cv.clientWidth;if(w!==wide){wide=w;layout();if(still)burst();else draw()}});
+document.fonts.load('15px "Courier Prime"').catch(()=>{}).then(()=>{wide=cv.clientWidth;setMode('attract');sizer.observe(cv)});
+}
+</script>
+</body>
+</html>
