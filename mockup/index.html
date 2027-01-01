@@ -53,9 +53,8 @@ footer{margin-top:48px;color:var(--soft);font-size:15px}
 <main>
   <section class="intro">
     <div>
-      <p>I lead Quantum Systems at <a href="https://www.quera.com">QuEra</a>. We design and build neutral-atom QPUs, and work out how atom transport, Rydberg gates, imaging and real-time control fit into an error-correction cycle.</p>
-      <p>Recent experiments include magic state distillation with logical qubits in d=3 and d=5 color codes, and the quantum floating phase in Rydberg ladders of up to 92 atoms.</p>
-      <p>My PhD was at MIT with Vladan Vuletić. We coupled photons to Rydberg states in a cold rubidium gas and measured their two- and three-photon correlations, for attractive and then repulsive interactions.</p>
+      <p>I lead Quantum Systems at <a href="https://www.quera.com">QuEra</a>. We design and build neutral-atom QPUs, and work out how atom transport, Rydberg gates, readout and real-time control fit into an error-correction cycle.</p>
+      <p>My PhD was at MIT with Vladan Vuletić. We coupled photons to Rydberg states in a cold rubidium gas and measured two- and three-photon correlations to study the attractive and repulsive interactions between them.</p>
     </div>
     <img src="sergio.jpg" alt="Sergio H. Cantu in the lab">
   </section>
@@ -68,7 +67,7 @@ footer{margin-top:48px;color:var(--soft);font-size:15px}
   </div>
   <p id="say" aria-live="polite"></p>
 
-  <h2>Papers</h2>
+  <h2>Selected papers</h2>
   <dl>
     <dt>2025</dt><dd><a href="https://doi.org/10.1038/s41586-025-09367-3">Experimental demonstration of logical magic state distillation</a><small>Nature 645, 620</small></dd>
     <dt>2025</dt><dd><a href="https://doi.org/10.1038/s41467-025-55947-2">Probing quantum floating phases in Rydberg atom arrays</a><small>Nature Communications 16, 712</small></dd>
@@ -76,20 +75,19 @@ footer{margin-top:48px;color:var(--soft);font-size:15px}
     <dt>2020</dt><dd><a href="https://doi.org/10.1038/s41567-020-0917-6">Repulsive photons in a quantum nonlinear medium</a><small>Nature Physics 16, 921</small></dd>
     <dt>2018</dt><dd><a href="https://doi.org/10.1126/science.aao7293">Observation of three-photon bound states in a quantum nonlinear medium</a><small>Science 359, 783</small></dd>
     <dt>2017</dt><dd><a href="https://doi.org/10.1038/nature20823">Symmetry-protected collisions between strongly interacting photons</a><small>Nature 542, 206</small></dd>
-    <dt>2011</dt><dd>Teaching introductory undergraduate physics using commercial video games<small>Physics Education 46, 570</small></dd>
   </dl>
 
   <h2>Path</h2>
   <dl>
-    <dt>Now</dt><dd>Vice president of quantum systems, QuEra<small>Systems architecture and QPU build. Started the Laser Systems team, with Minho Kwon as its first member, and grew it.</small><small>Before that: head of quantum systems, senior research scientist, research scientist.</small></dd>
-    <dt>2014</dt><dd>PhD in physics, MIT<small>Completed 2021. NSF Graduate Research Fellow, Center for Ultracold Atoms</small></dd>
-    <dt>2012</dt><dd>Bridge student, MIT<small>Laser cooling and trapping of rubidium</small></dd>
+    <dt>Now</dt><dd>Vice president of quantum systems, QuEra<small>Previously head of quantum systems, senior research scientist and research scientist. Started the Laser Systems team.</small></dd>
+    <dt>2014</dt><dd>PhD in physics, MIT<small>Center for Ultracold Atoms. Completed 2021.</small></dd>
+    <dt>2012</dt><dd>Visiting student, MIT<small>Laser cooling and trapping of rubidium</small></dd>
     <dt>2008</dt><dd>LIGO, Hanford and MIT<small>Optical resonators and laser stabilization, over several summers</small></dd>
-    <dt>2007</dt><dd>BS in physics and BS in mathematics, UT Brownsville<small>Magna cum laude</small></dd>
+    <dt>2007</dt><dd>BS in physics and BS in mathematics, UT Brownsville</dd>
   </dl>
 
-  <h2>Outside the lab</h2>
-  <p>I taught a laser communication workshop with Clubes de Ciencia México and was president of MITMEX, the Mexican student association at MIT. I cook and brew beer, sometimes with a Raspberry Pi involved. I also dance bachata, salsa and cumbia, at about 30%.</p>
+  <h2>Outside work</h2>
+  <p>I taught a laser communication workshop with Clubes de Ciencia México and ran MITMEX, the Mexican student association at MIT. I cook, brew beer and build things with Raspberry Pis.</p>
 </main>
 <footer>sergio.h.cantu@gmail.com</footer>
 
@@ -153,7 +151,7 @@ async function load(){
   site=Array.from({length:nc*nr},(_,s)=>Math.random()<.55?atom(s):null);kick();
   say.textContent='Stochastic loading. Each trap holds one atom or none, with about 50% probability.';
   await wait(1300);
-  if(me===run)await sort(me,'Rearrangement. Tweezers move spare atoms into the empty register sites. Click an atom to remove it. (Cartoon, not a simulation.)');
+  if(me===run)await sort(me,'Rearrangement. Tweezers move spare atoms into the empty register sites. Click an atom to remove it. (Schematic. A real AOD moves atoms by rows and columns.)');
 }
 async function sort(me,note){
   busy=true;if(note)say.textContent=note;
@@ -173,7 +171,7 @@ async function sort(me,note){
 async function entangle(){
   if(busy){queued=true;return}
   const me=run;
-  if(layer===4){bonds=[];layer=0;label();kick();say.textContent='Measured. The entanglement is gone and the atoms stay for the next circuit.';return}
+  if(layer===4){bonds=[];layer=0;label();kick();say.textContent='Measured without atom loss. The register is kept for the next circuit.';return}
   busy=true;say.textContent=LAYER[layer];
   const across=layer<2,odd=layer%2,pairs=[];
   for(let s=0;s<nc*nr;s++)if(inReg(s)){
@@ -194,8 +192,8 @@ async function entangle(){
 function label(){gate.textContent=layer===4?'measure':'CZ layer'}
 function lose(a){
   if(!a)return;
-  site[a.s]=null;lit.delete(a);bonds=bonds.filter(b=>!b.includes(a.s));kick();
-  say.textContent='Atom loss. Its CZ links are dropped and a spare atom is moved in.';
+  site[a.s]=null;lit.delete(a);const had=bonds.length;bonds=bonds.filter(b=>!b.includes(a.s));kick();
+  say.textContent=bonds.length<had?'Atom loss. A spare fills the site but is not entangled. The Z errors left on the neighbors are not drawn.':'Atom loss. A spare fills the site.';
   if(!busy&&inReg(a.s)){const me=run;busy=true;wait(450).then(()=>{if(me===run)sort(me)})}
 }
 document.getElementById('load').addEventListener('click',load);
@@ -208,7 +206,7 @@ cv.addEventListener('click',e=>{
   lose(best);
 });
 let wide=0;
-const sizer=new ResizeObserver(()=>{const w=cv.clientWidth;if(w!==wide){wide=w;layout();load()}});
+const sizer=new ResizeObserver(()=>{const w=cv.clientWidth;if(w&&w!==wide){wide=w;layout();load()}});
 document.fonts.load('15px "Courier Prime"').catch(()=>{}).then(()=>sizer.observe(cv));
 }
 </script>
