@@ -53,17 +53,17 @@ footer{margin-top:48px;color:var(--soft);font-size:15px}
 <main>
   <section class="intro">
     <div>
-      <p>Experimental atomic physicist.</p>
-      <p>Vice president of quantum systems at <a href="https://www.quera.com">QuEra</a>, building quantum computers from neutral atoms.</p>
-      <p>Previously at MIT, in Vladan Vuletić's group, making single photons interact. In vacuum, light passes through light. In a cold gas of Rydberg atoms, photons can bind together or push each other apart.</p>
+      <p>I lead Quantum Systems at <a href="https://www.quera.com">QuEra</a>. My team works on the architecture of neutral-atom quantum computers: how atom transport, Rydberg gates, imaging and real-time control fit into an error-correction cycle.</p>
+      <p>Recent experiments include magic state distillation with logical qubits in d=3 and d=5 color codes, and the quantum floating phase in Rydberg ladders of up to 92 atoms.</p>
+      <p>My PhD was at MIT with Vladan Vuletić. We coupled photons to Rydberg states in a cold rubidium gas and measured their two- and three-photon correlations, for attractive and then repulsive interactions.</p>
     </div>
     <img src="sergio.jpg" alt="Sergio H. Cantu in the lab">
   </section>
 
   <canvas id="strip" role="img" aria-label="An array of atoms, drawn as typed characters, being sorted and entangled"></canvas>
   <div class="controls" role="group" aria-label="Atom array controls">
-    <button id="gate">entangle</button>
-    <button id="lose">lose an atom</button>
+    <button id="gate">CZ layer</button>
+    <button id="lose">remove an atom</button>
     <button id="load">reload</button>
   </div>
   <p id="say" aria-live="polite"></p>
@@ -89,7 +89,7 @@ footer{margin-top:48px;color:var(--soft);font-size:15px}
   </dl>
 
   <h2>Outside the lab</h2>
-  <p>I have taught laser science with Clubes de Ciencia México and led MIT's Mexican student association. At home I cook, brew beer, and wire Raspberry Pis into both. Bachata, salsa and cumbia: about 30%.</p>
+  <p>I taught a laser communication workshop with Clubes de Ciencia México and was president of MITMEX, the Mexican student association at MIT. I cook and brew beer, sometimes with a Raspberry Pi involved. I also dance bachata, salsa and cumbia, at about 30%.</p>
 </main>
 <footer>sergio.h.cantu@gmail.com</footer>
 
@@ -100,7 +100,7 @@ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // A cartoon, not a simulation. Traps sit every DX columns and DY rows. The middle block is
 // the register; atoms outside it are spares. Four rounds of pair gates make a cluster state.
 const DX=4,DY=2,wait=ms=>new Promise(r=>setTimeout(r,still?0:ms));
-const LAYER=['Neighbors meet in pairs and a Rydberg laser pulse entangles them.','Same pulse, different partners: the pairs join into rows.','Now the rows link up, two by two.','The fourth round completes the pattern of a cluster state.'];
+const LAYER=['CZ layer 1 of 4. Pairs move inside the blockade radius and get a global Rydberg pulse.','CZ layer 2 of 4. Each atom pairs with its other horizontal neighbor.','CZ layer 3 of 4. Vertical pairs.','CZ layer 4 of 4. The remaining vertical pairs. If every qubit started in |+>, this is a 2D cluster state.'];
 let cols,rows,cw,ch,nc,nr,c0,T,site=[],bonds=[],layer=0,lit=new Set(),busy=false,queued=false,run=0,until=0,running=false;
 
 const col=s=>s%nc,row=s=>Math.floor(s/nc),inReg=s=>col(s)>=c0&&col(s)<c0+T;
@@ -151,9 +151,9 @@ function fill(){for(let s=0;s<nc*nr;s++)if(!inReg(s)&&!site[s]&&Math.random()<.6
 async function load(){
   const me=++run;busy=true;queued=false;bonds=[];layer=0;lit.clear();label();
   site=Array.from({length:nc*nr},(_,s)=>Math.random()<.55?atom(s):null);kick();
-  say.textContent='Each trap catches an atom about half the time, so the array starts with gaps.';
+  say.textContent='Stochastic loading. Each trap holds one atom or none, with about 50% probability.';
   await wait(1300);
-  if(me===run)await sort(me,'Tweezers carry spare atoms into the gaps until the block is full. Click an atom to lose it. (A cartoon, not a simulation.)');
+  if(me===run)await sort(me,'Rearrangement. Tweezers move spare atoms into the empty register sites. Click an atom to remove it. (Cartoon, not a simulation.)');
 }
 async function sort(me,note){
   busy=true;if(note)say.textContent=note;
@@ -173,7 +173,7 @@ async function sort(me,note){
 async function entangle(){
   if(busy){queued=true;return}
   const me=run;
-  if(layer===4){bonds=[];layer=0;label();kick();say.textContent='Measured: the entanglement is used up and the atoms are ready to go again.';return}
+  if(layer===4){bonds=[];layer=0;label();kick();say.textContent='Measured. The entanglement is gone and the atoms stay for the next circuit.';return}
   busy=true;say.textContent=LAYER[layer];
   const across=layer<2,odd=layer%2,pairs=[];
   for(let s=0;s<nc*nr;s++)if(inReg(s)){
@@ -191,11 +191,11 @@ async function entangle(){
   layer++;label();busy=false;
   if(holes().length)await sort(me);else if(queued){queued=false;entangle()}
 }
-function label(){gate.textContent=layer===4?'measure':'entangle'}
+function label(){gate.textContent=layer===4?'measure':'CZ layer'}
 function lose(a){
   if(!a)return;
   site[a.s]=null;lit.delete(a);bonds=bonds.filter(b=>!b.includes(a.s));kick();
-  say.textContent='Atom lost, and its links with it. A spare takes its place.';
+  say.textContent='Atom loss. Its CZ links are dropped and a spare atom is moved in.';
   if(!busy&&inReg(a.s)){const me=run;busy=true;wait(450).then(()=>{if(me===run)sort(me)})}
 }
 document.getElementById('load').addEventListener('click',load);
