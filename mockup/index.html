@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sergio H. Cantu</title>
-<meta name="claude:search" content="Mock-up of a minimal personal homepage for an atomic physicist, set in a Courier typewriter face on off-white. Clicking a strip of typed characters sends photons through a cloud of atoms, where they attract, repel or ignore each other. Below it are papers, a short career path and contact links.">
+<meta name="claude:search" content="Mock-up of a minimal personal homepage for an atomic physicist, set in a Courier typewriter face on off-white. A strip of typed characters shows a neutral-atom array: atoms load at random, tweezers sort them, buttons entangle them in pairs, and clicking an atom loses it so a spare takes its place. Below it are papers, a short career path and contact links.">
 <style>
 @font-face{font-family:"Courier Prime";src:url(fonts/courier-prime-latin-400-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Courier Prime";src:url(fonts/courier-prime-latin-ext-400-normal.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02FF}
@@ -28,9 +28,8 @@ canvas{display:block;width:100%;height:190px;cursor:crosshair;touch-action:manip
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px;color:var(--soft);font-size:15px}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:44px;cursor:pointer}
 button:hover{color:var(--red)}
-button[aria-pressed=true]{color:var(--ink);font-weight:700}
-button[aria-pressed=true]::before{content:"> ";color:var(--red)}
-#fire{margin-left:auto}
+#gate{color:var(--ink);font-weight:700}
+#gate::before{content:"> ";color:var(--red)}
 #say{margin:0;color:var(--soft);font-size:15px;min-height:3.1em;max-width:72ch}
 h2{font-size:17px;font-weight:700;margin:44px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
 dl{display:grid;grid-template-columns:7ch minmax(0,1fr);gap:12px 20px;margin:0}
@@ -38,7 +37,7 @@ dt{color:var(--soft)}
 dd{margin:0}
 small{display:block;font-size:15px;color:var(--soft)}
 footer{margin-top:48px;color:var(--soft);font-size:15px}
-@media(max-width:560px){body{padding-inline:18px;font-size:16px}.intro{grid-template-columns:minmax(0,1fr)}.intro img{order:-1;width:112px;height:136px}dl{grid-template-columns:5ch minmax(0,1fr);gap:12px 14px}#fire{margin-left:0}canvas{height:160px}}
+@media(max-width:560px){body{padding-inline:18px;font-size:16px}.intro{grid-template-columns:minmax(0,1fr)}.intro img{order:-1;width:112px;height:136px}dl{grid-template-columns:5ch minmax(0,1fr);gap:12px 14px}canvas{height:160px}}
 </style>
 </head>
 <body>
@@ -61,12 +60,11 @@ footer{margin-top:48px;color:var(--soft);font-size:15px}
     <img src="sergio.jpg" alt="Sergio H. Cantu in the lab">
   </section>
 
-  <canvas id="strip" role="img" aria-label="Photons, drawn as typed characters, crossing a cloud of atoms"></canvas>
-  <div class="controls" role="group" aria-label="How the photons interact">
-    <button data-mode="attract" aria-pressed="true">attract</button>
-    <button data-mode="repel" aria-pressed="false">repel</button>
-    <button data-mode="vacuum" aria-pressed="false">vacuum</button>
-    <button id="fire">send a photon</button>
+  <canvas id="strip" role="img" aria-label="An array of atoms, drawn as typed characters, being sorted and entangled"></canvas>
+  <div class="controls" role="group" aria-label="Atom array controls">
+    <button id="gate">entangle</button>
+    <button id="lose">lose an atom</button>
+    <button id="load">reload</button>
   </div>
   <p id="say" aria-live="polite"></p>
 
@@ -97,95 +95,121 @@ footer{margin-top:48px;color:var(--soft);font-size:15px}
 
 <script>
 {
-const cv=document.getElementById('strip'),cx=cv.getContext('2d'),say=document.getElementById('say');
+const cv=document.getElementById('strip'),cx=cv.getContext('2d'),say=document.getElementById('say'),gate=document.getElementById('gate');
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-// A cartoon, not a simulation. Each photon advances at constant speed in u, the
-// optical path. The cloud has a larger index N, so photons there slow down and compress.
-const N=3,RAMP=' .:-=+*#@';
-const NOTE={
-  attract:'Inside the cloud, photons pull together and leave as a bound state. Click the strip to send more. (A cartoon, not a simulation.)',
-  repel:'Inside the cloud, photons push apart and leave evenly spaced. Click the strip to send more. (A cartoon, not a simulation.)',
-  vacuum:'No atoms: photons cross without noticing each other. Click the strip to send more. (A cartoon, not a simulation.)'};
-let mode='attract',ph=[],cols,rows,cw,ch,uAt,atoms,sig,speed,last=0,running=false;
-const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7+7.3)*43758.5453;return s-Math.floor(s)};
+// A cartoon, not a simulation. Traps sit every DX columns and DY rows. The middle block is
+// the register; atoms outside it are spares. Four rounds of pair gates make a cluster state.
+const DX=4,DY=2,wait=ms=>new Promise(r=>setTimeout(r,still?0:ms));
+const LAYER=['Neighbors meet in pairs and a Rydberg laser pulse entangles them.','Same pulse, different partners: the pairs join into rows.','Now the rows link up, two by two.','The fourth round completes the pattern of a cluster state.'];
+let cols,rows,cw,ch,nc,nr,c0,T,site=[],bonds=[],layer=0,lit=new Set(),busy=false,queued=false,run=0,until=0,running=false;
+
+const col=s=>s%nc,row=s=>Math.floor(s/nc),inReg=s=>col(s)>=c0&&col(s)<c0+T;
+const holes=()=>site.map((a,s)=>s).filter(s=>inReg(s)&&!site[s]);
+const spares=()=>site.filter((a,s)=>a&&!inReg(s));
+const atom=s=>({s,x0:0,y0:0,x1:col(s)*DX,y1:row(s)*DY,t0:0,ms:0});
+function pos(a,t){
+  const k=a.ms?Math.min(1,(t-a.t0)/a.ms):1,e=k*k*(3-2*k);
+  return k<1?{x:a.x0+(a.x1-a.x0)*e,y:a.y0+(a.y1-a.y0)*e,moving:true}:{x:a.x1,y:a.y1,moving:false};
+}
+function move(a,x,y,ms){
+  const t=performance.now(),p=pos(a,t);
+  Object.assign(a,{x0:p.x,y0:p.y,x1:x,y1:y,t0:t,ms:still?0:ms});kick(ms);
+}
+function kick(ms=0){
+  until=Math.max(until,performance.now()+ms+60);
+  if(!running){running=true;requestAnimationFrame(tick)}
+}
+function tick(t){draw(t);if(t<until)requestAnimationFrame(tick);else running=false}
 
 function layout(){
-  const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;
+  const r=cv.getBoundingClientRect(),d=devicePixelRatio||1,fs=r.width<560?13:15;
   cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0);
-  const fs=r.width<560?13:15;
   cx.font=fs+'px "Courier Prime","Courier New",monospace';cx.textBaseline='middle';cx.textAlign='center';
   cw=cx.measureText('M').width;ch=fs*1.12;
-  cols=Math.floor(r.width/cw);rows=Math.floor(r.height/ch)|1;if(rows*ch>r.height)rows-=2;
-  sig=Math.max(2.6,cols*.045);speed=cols*.3;
-  uAt=[];atoms=[];let u=0;
-  for(let i=0;i<cols;i++){
-    const inside=mode!=='vacuum'&&i>cols*.2&&i<cols*.8;
-    uAt.push(u);u+=inside?N:1;
-    for(let j=0;j<rows;j++){
-      const x=(i/cols-.5)/.31,y=(j-(rows-1)/2)/(rows/2);
-      atoms.push(mode!=='vacuum'&&hash(i,j)<.62*Math.exp(-(x**4)-1.5*y*y)?(hash(j,i)<.25?'o':'.'):'');
+  nc=Math.floor((r.width/cw-1)/DX)+1;nr=Math.floor((r.height/ch-1)/DY)+1;
+  cols=(nc-1)*DX+1;rows=(nr-1)*DY+1;
+  T=2*Math.round(nc*.21);c0=Math.floor((nc-T)/2);
+}
+const ox=()=>(cv.clientWidth-cols*cw)/2+cw/2,oy=()=>(cv.clientHeight-rows*ch)/2+ch/2;
+function draw(t){
+  cx.clearRect(0,0,cv.clientWidth,cv.clientHeight);
+  const X=ox(),Y=oy(),put=(c,x,y,f)=>{cx.fillStyle=f;cx.fillText(c,X+x*cw,Y+y*ch)};
+  for(let s=0;s<nc*nr;s++)put('.',col(s)*DX,row(s)*DY,inReg(s)?'#857f73':'#c9c4b8');
+  for(const [a,b] of bonds){
+    if(row(a)===row(b))for(let i=1;i<DX;i++)put('-',col(a)*DX+i,row(a)*DY,'#b3201b');
+    else put('|',col(a)*DX,row(a)*DY+1,'#b3201b');
+  }
+  for(const a of site)if(a){
+    const p=pos(a,t),x=Math.round(p.x),y=Math.round(p.y),hot=lit.has(a);
+    cx.clearRect(X+(x-.5)*cw,Y+(y-.5)*ch,cw,ch);
+    put(hot?'@':'o',x,y,hot||p.moving?'#b3201b':inReg(a.s)?'#22211f':'#a39d90');
+    if(p.moving&&!hot){put('(',x-1,y,'#b3201b');put(')',x+1,y,'#b3201b')}
+  }
+}
+function fill(){for(let s=0;s<nc*nr;s++)if(!inReg(s)&&!site[s]&&Math.random()<.6)site[s]=atom(s);kick()}
+
+async function load(){
+  const me=++run;busy=true;queued=false;bonds=[];layer=0;lit.clear();label();
+  site=Array.from({length:nc*nr},(_,s)=>Math.random()<.55?atom(s):null);kick();
+  say.textContent='Each trap catches an atom about half the time, so the array starts with gaps.';
+  await wait(1300);
+  if(me===run)await sort(me,'Tweezers carry spare atoms into the gaps until the block is full. Click an atom to lose it. (A cartoon, not a simulation.)');
+}
+async function sort(me,note){
+  busy=true;if(note)say.textContent=note;
+  for(let h;(h=holes()).length;){
+    while(spares().length<h.length)fill();
+    for(const s of h){
+      const d=a=>Math.abs(col(a.s)-col(s))+Math.abs(row(a.s)-row(s));
+      const a=spares().reduce((p,q)=>d(q)<d(p)?q:p);
+      site[a.s]=null;a.s=s;site[s]=a;
+      move(a,col(s)*DX,row(s)*DY,500+Math.random()*700);
     }
+    await wait(1250);if(me!==run)return;
   }
-  uAt.push(u);
+  if(spares().length<T)fill();
+  busy=false;if(queued){queued=false;entangle()}
 }
-function step(dt){
-  const a=uAt[Math.ceil(cols*.2)],b=uAt[Math.floor(cols*.8)];
-  ph.sort((p,q)=>p-q);
-  const push=ph.map(()=>0);
-  if(mode!=='vacuum')for(let i=1;i<ph.length;i++){
-    const g=ph[i]-ph[i-1];
-    if(ph[i-1]<a||ph[i]>b)continue;
-    let v=0;
-    if(mode==='attract'&&g<7*sig)v=-.45*(g-1.25*sig);
-    if(mode==='repel'&&g<6*sig)v=.45*(6*sig-g);
-    push[i]+=v/2;push[i-1]-=v/2;
+async function entangle(){
+  if(busy){queued=true;return}
+  const me=run;
+  if(layer===4){bonds=[];layer=0;label();kick();say.textContent='Measured: the entanglement is used up and the atoms are ready to go again.';return}
+  busy=true;say.textContent=LAYER[layer];
+  const across=layer<2,odd=layer%2,pairs=[];
+  for(let s=0;s<nc*nr;s++)if(inReg(s)){
+    const k=across?col(s)-c0:row(s),n=across?T:nr,b=s+(across?1:nc);
+    if(k%2===odd&&k+1<n&&site[s]&&site[b])pairs.push([site[s],site[b]]);
   }
-  ph=ph.map((p,i)=>p+(speed+push[i])*dt).filter(p=>p<uAt[cols]+4*sig);
+  for(const [,b] of pairs)move(b,b.x1-(across?DX-1:0),b.y1-(across?0:DY-1),600);
+  await wait(650);if(me!==run)return;
+  pairs.flat().forEach(a=>lit.add(a));kick();
+  await wait(650);if(me!==run)return;
+  lit.clear();
+  for(const [a,b] of pairs)if(site[a.s]===a&&site[b.s]===b)bonds.push([a.s,b.s]);
+  for(const [,b] of pairs)move(b,col(b.s)*DX,row(b.s)*DY,500);
+  await wait(550);if(me!==run)return;
+  layer++;label();busy=false;
+  if(holes().length)await sort(me);else if(queued){queued=false;entangle()}
 }
-function draw(){
-  const r=cv.getBoundingClientRect();cx.clearRect(0,0,r.width,r.height);
-  const ox=(r.width-cols*cw)/2+cw/2,oy=(r.height-rows*ch)/2+ch/2,mid=(rows-1)/2,w=rows*.17;
-  for(let i=0;i<cols;i++){
-    let amp=0;for(const p of ph)amp+=Math.exp(-((uAt[i]-p)**2)/(2*sig*sig));
-    for(let j=0;j<rows;j++){
-      const I=Math.min(1,amp*.85*Math.exp(-((j-mid)**2)/(2*w*w)));
-      const k=Math.floor(I*(RAMP.length-.01));
-      let c=atoms[i*rows+j];
-      if(k>0){cx.fillStyle='#b3201b';c=RAMP[k]}
-      else if(c)cx.fillStyle='#857f73';
-      else if(j===mid){cx.fillStyle='#b9b4a8';c='-'}
-      if(c)cx.fillText(c,ox+i*cw,oy+j*ch);
-    }
-  }
+function label(){gate.textContent=layer===4?'measure':'entangle'}
+function lose(a){
+  if(!a)return;
+  site[a.s]=null;lit.delete(a);bonds=bonds.filter(b=>!b.includes(a.s));kick();
+  say.textContent='Atom lost, and its links with it. A spare takes its place.';
+  if(!busy&&inReg(a.s)){const me=run;busy=true;wait(450).then(()=>{if(me===run)sort(me)})}
 }
-function tick(t){
-  if(t-last>=30){step(Math.min(.05,(t-last)/1000));last=t;draw()}
-  if(ph.length)requestAnimationFrame(tick);else running=false;
-}
-function go(){
-  if(still){draw();return}
-  if(!running){running=true;last=performance.now();requestAnimationFrame(tick)}
-}
-function burst(){
-  const gap=mode==='repel'?2.6:3.6,lead=still?uAt[cols>>1]+gap*sig:uAt[Math.ceil(cols*.2)]+1;
-  ph=[0,1,2].map(i=>lead-i*gap*sig);
-  if(still)for(let i=0;i<60;i++){const c=ph[1];step(.05);const d=ph[1]-c;ph=ph.map(p=>p-d)}
-  go();
-}
-function setMode(m){
-  mode=m;say.textContent=NOTE[m];
-  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
-  layout();burst();
-}
-document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
-document.getElementById('fire').addEventListener('click',()=>{ph.push(still?uAt[Math.floor(cols*.15)]:0);go()});
+document.getElementById('load').addEventListener('click',load);
+gate.addEventListener('click',entangle);
+document.getElementById('lose').addEventListener('click',()=>{const r=site.filter((a,s)=>a&&inReg(s));lose(r[Math.floor(Math.random()*r.length)])});
 cv.addEventListener('click',e=>{
-  const r=cv.getBoundingClientRect();
-  ph.push(uAt[Math.max(0,Math.min(cols-1,Math.floor((e.clientX-r.left)/cw)))]);go();
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-ox())/cw,y=(e.clientY-r.top-oy())/ch,t=performance.now();
+  let best=null,bd=1;
+  for(const a of site)if(a){const p=pos(a,t),d=Math.hypot((p.x-x)/2.2,(p.y-y)/1.2);if(d<bd){bd=d;best=a}}
+  lose(best);
 });
 let wide=0;
-const sizer=new ResizeObserver(()=>{const w=cv.clientWidth;if(w!==wide){wide=w;layout();if(still)burst();else draw()}});
-document.fonts.load('15px "Courier Prime"').catch(()=>{}).then(()=>{wide=cv.clientWidth;setMode('attract');sizer.observe(cv)});
+const sizer=new ResizeObserver(()=>{const w=cv.clientWidth;if(w!==wide){wide=w;layout();load()}});
+document.fonts.load('15px "Courier Prime"').catch(()=>{}).then(()=>sizer.observe(cv));
 }
 </script>
 </body>
